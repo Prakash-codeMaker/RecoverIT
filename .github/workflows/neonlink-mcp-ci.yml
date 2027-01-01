@@ -1,6 +1,12 @@
 name: Approval-gated MCP demo CI
 
 on:
+  push:
+    branches:
+      - neonlink-approval-gated-mcp-demo
+    paths:
+      - "examples/neonlink-approval-gated-mcp/**"
+      - ".github/workflows/neonlink-mcp-ci.yml"
   pull_request:
     branches: [main]
     paths:
