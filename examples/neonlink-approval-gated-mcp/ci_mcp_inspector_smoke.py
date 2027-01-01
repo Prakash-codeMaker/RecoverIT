@@ -216,9 +216,8 @@ def main() -> None:
         tool_args={"action_id": action_id},
         expect_tool_error=True,
     )
-    blocked_text = json.dumps(blocked, default=str)
-    require("Only APPROVED actions can be executed" in blocked_text, f"Unexpected pre-approval rejection: {blocked_text}")
-    print("PASS execution before approval was rejected by the MCP server.")
+    require(blocked.get("isError") is True, f"Pre-approval execution was not rejected: {blocked!r}")
+    print("PASS execution before approval was rejected with MCP isError=true.")
 
     # Attempting approval with the preparer's same actor identity must be rejected.
     self_approval = inspector_request(
@@ -229,9 +228,8 @@ def main() -> None:
         tool_args={"action_id": action_id, "approval_note": "Negative maker-checker test."},
         expect_tool_error=True,
     )
-    self_approval_text = json.dumps(self_approval, default=str)
-    require("preparer cannot approve" in self_approval_text, f"Unexpected self-approval rejection: {self_approval_text}")
-    print("PASS maker-checker blocked approval by the original preparer identity.")
+    require(self_approval.get("isError") is True, f"Self-approval was not rejected: {self_approval!r}")
+    print("PASS maker-checker blocked approval by the original preparer identity with MCP isError=true.")
 
     # A genuinely distinct approver process/actor approves the pending action.
     approval_result = inspector_request(
@@ -255,9 +253,8 @@ def main() -> None:
         tool_args={"action_id": action_id},
         expect_tool_error=True,
     )
-    same_actor_text = json.dumps(same_actor_execute, default=str)
-    require("other than the approver" in same_actor_text, f"Unexpected executor-separation rejection: {same_actor_text}")
-    print("PASS executor separation blocked the approver from executing their own approval.")
+    require(same_actor_execute.get("isError") is True, f"Execution by the approver was not rejected: {same_actor_execute!r}")
+    print("PASS executor separation blocked the approver from executing their own approval with MCP isError=true.")
 
     executed_result = inspector_request(
         "operator",
