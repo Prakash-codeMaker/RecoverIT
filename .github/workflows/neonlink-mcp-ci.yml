@@ -1,0 +1,66 @@
+name: Approval-gated MCP demo CI
+
+on:
+  push:
+    branches:
+      - neonlink-approval-gated-mcp-demo
+    paths:
+      - "examples/neonlink-approval-gated-mcp/**"
+      - ".github/workflows/neonlink-mcp-ci.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "examples/neonlink-approval-gated-mcp/**"
+      - ".github/workflows/neonlink-mcp-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: neonlink-mcp-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Unit tests and real MCP Inspector handshake
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: examples/neonlink-approval-gated-mcp
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: examples/neonlink-approval-gated-mcp/pyproject.toml
+
+      - name: Set up Node.js for MCP Inspector
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install the official MCP Python SDK
+        run: uv sync --no-progress
+
+      - name: Run workflow and role-surface tests
+        run: uv run python -m unittest discover -v
+
+      - name: Compile Python sources
+        run: uv run python -m compileall -q .
+
+      - name: Run deterministic synthetic workflow
+        run: uv run python demo_walkthrough.py
+
+      - name: Run real MCP Inspector initialize and tool-discovery checks
+        env:
+          DEMO_DB_PATH: ${{ runner.temp }}/recoverit-mcp-ci.sqlite3
+        run: uv run python ci_mcp_inspector_smoke.py

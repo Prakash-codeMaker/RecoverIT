@@ -1,0 +1,30 @@
+test_missing_role_fails_closed (test_server_surface.ServerSurfaceTests.test_missing_role_fails_closed) ... ok
+test_role_tool_surfaces_are_least_privilege (test_server_surface.ServerSurfaceTests.test_role_tool_surfaces_are_least_privilege) ... ok
+test_admin_can_resume_after_pause (test_workflow.WorkflowPolicyTests.test_admin_can_resume_after_pause) ... ok
+test_approver_cannot_execute_own_approved_action (test_workflow.WorkflowPolicyTests.test_approver_cannot_execute_own_approved_action) ... ok
+test_audit_hash_chain_verifies (test_workflow.WorkflowPolicyTests.test_audit_hash_chain_verifies) ... ok
+test_audit_tampering_is_detected (test_workflow.WorkflowPolicyTests.test_audit_tampering_is_detected) ... ok
+test_concurrent_duplicate_preparation_creates_one_action (test_workflow.WorkflowPolicyTests.test_concurrent_duplicate_preparation_creates_one_action) ... ok
+test_duplicate_idempotency_key_does_not_create_second_action (test_workflow.WorkflowPolicyTests.test_duplicate_idempotency_key_does_not_create_second_action) ... ok
+test_happy_path_requires_distinct_approver_and_stages_outbox (test_workflow.WorkflowPolicyTests.test_happy_path_requires_distinct_approver_and_stages_outbox) ... ok
+test_pause_blocks_preparation_and_execution (test_workflow.WorkflowPolicyTests.test_pause_blocks_preparation_and_execution) ... ok
+test_repeated_execution_cannot_duplicate_outbox (test_workflow.WorkflowPolicyTests.test_repeated_execution_cannot_duplicate_outbox) ... ok
+test_role_cannot_read_outbox_without_operator_permission (test_workflow.WorkflowPolicyTests.test_role_cannot_read_outbox_without_operator_permission) ... ok
+test_unapproved_action_cannot_execute (test_workflow.WorkflowPolicyTests.test_unapproved_action_cannot_execute) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.763s
+
+OK
+
+Python compile: PASS
+Synthetic walkthrough: PASS
+uv sync: BLOCKED — temporary DNS resolution failure for pypi.org in this environment
+MCP SDK import: NOT AVAILABLE (ModuleNotFoundError: No module named 'mcp')
+MCP Inspector / protocol handshake: NOT RUN
+Windows PowerShell scripts: NOT EXECUTED in this Linux environment
+
+Stress idempotency: PASS (100 requests, 20 workers, 1 action, 1 outbox row)
+Stress audit verification: PASS (4 events)
+Python compile: PASS
+Synthetic walkthrough: PASS
