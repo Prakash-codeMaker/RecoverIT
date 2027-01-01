@@ -1,13 +1,50 @@
-# Neon Link / RecoverIT MCP Demo — Internal Verification Report
+# Neon Link / RecoverIT MCP Demo — Verification Report
 
-**Verification date:** 1 January 2027 (18:21 IST re-run)  
-**Scope:** Local assessment package and GitHub pull request #2.
+**Verification date:** 1 January 2027 (GitHub-hosted CI, 18:27 IST)  
+**Scope:** MCP assessment demo in RecoverIT pull request #2, branch `neonlink-approval-gated-mcp-demo`.
 
 ## Executive status
 
-The deterministic workflow implementation passes **15 local tests**: 13 workflow-policy tests and 2 server-registration-surface tests. The synthetic end-to-end walkthrough completes, Python compilation passes, concurrent duplicate preparation is verified, and the audit-chain test detects deliberate tampering.
+The demo has now passed a real MCP Inspector CLI protocol/tool-discovery check on GitHub-hosted Ubuntu runners. The workflow installed the official MCP Python SDK (`mcp==2.4.1`), completed the MCP `initialize` handshake and strict `tools/list` requests for all four roles (reader, operator, approver and admin), and verified that each role exposes exactly the expected tool catalog.
 
-The **actual MCP protocol launch remains unverified in this environment**. Python 3.13.5 and Node.js/npm's `npx` are present, but the official MCP Python SDK is not installed. An attempt to run `uv sync` failed because this environment could not resolve `pypi.org` (DNS/network unavailable). The current official SDK v2 documentation shows the `MCPServer`, `@mcp.tool()` and `mcp.run()` API used in `server.py`; this is API-source verification, not a successful live protocol handshake.
+Both the push and pull-request CI runs completed successfully. Each run also passed all **15 unit tests**, Python compilation and the deterministic synthetic workflow walkthrough. This is stronger than the previous stub-host-only verification.
+
+**What has actually been verified:** SDK installation, stdio MCP initialization, server information, role-specific tool discovery, workflow policy tests and the local synthetic flow.
+
+**What has not been verified:** A visual Inspector GUI session, a full live tool-call workflow across separate client sessions, production identity/OAuth, multi-tenant isolation, production deployment or any external customer delivery. No mutating tool was invoked by the CI Inspector test.
+
+## Verified GitHub Actions runs
+
+- Push run: https://github.com/Prakash-codeMaker/RecoverIT/actions/runs/53141567736 — **success**.
+- Pull-request run: https://github.com/Prakash-codeMaker/RecoverIT/actions/runs/53141572437 — **success**.
+- Pull request: https://github.com/Prakash-codeMaker/RecoverIT/pull/2 — open, not merged.
+
+The real Inspector smoke test reported MCP protocol version `2025-11-25` and server name `recoverit-approval-gated-demo` for each role.
+
+| Role | Tool discovery result |
+|---|---|
+| Reader | Read-only tools only: list/get case, workflow status, audit log and audit-chain verification |
+| Operator | Reader tools plus prepare update, execute approved action and inspect sandbox outbox |
+| Approver | Reader tools plus approve action |
+| Admin | Reader tools plus operator and approver actions, pause and resume automation |
+
+The smoke test used Inspector CLI with strict tool-list validation. It only performed `initialize` and `tools/list`; no write-capable business tool was called.
+
+## CI verification matrix
+
+| Check | Result | What it establishes |
+|---|---:|---|
+| Official MCP SDK installation | Passed; `mcp==2.4.1` | The SDK dependency resolves and installs on the hosted runner |
+| MCP Inspector initialize handshake | Passed for all 4 roles | Each real stdio server initializes through Inspector |
+| Strict MCP `tools/list` | Passed for all 4 roles | Reader/operator/approver/admin expose the exact intended catalog |
+| Workflow policy tests | 13/13 passed | Approval separation, blocked unapproved execution, idempotency, concurrency, kill switch, outbox and audit behavior |
+| Server-surface tests | 2/2 passed | Role-specific registration and fail-closed configuration |
+| Overall test suite | 15/15 passed | Deterministic workflow logic and registration tests pass |
+| Python compilation | Passed | Python sources compile |
+| Synthetic walkthrough | Passed | Operator prepares → unapproved execution blocked → separate approver approves → operator stages to local outbox → audit verifies |
+| Audit tampering | Detected | Modifying an event causes chain verification to fail |
+| Concurrent idempotency | Passed | 100 concurrent submissions across 20 workers with one case/key produced one action and one outbox row |
+| External side effects | None | CI only discovers tools; demo execution remains local sandbox outbox only |
 
 ## What we are trying to prove
 
@@ -20,21 +57,6 @@ The portfolio evidence is intentionally split into three parts:
 3. **MCP assessment demo:** a deliberately small, synthetic MCP-facing tool surface showing role-scoped tools, a separate approver, maker-checker restrictions, idempotency, a kill switch and sandbox-only execution.
 
 The intended message is **reliable, controlled tool use**, not simply that an LLM can call a function.
-
-## Internal test results
-
-| Check | Result | What it establishes |
-|---|---:|---|
-| Workflow policy tests | 13/13 passed | Approval separation, denied unapproved execution, idempotency scope and payload matching, concurrent duplicate requests, kill switch, resume, outbox and audit behavior |
-| Server-surface tests | 2/2 passed | Role-specific tool registration and fail-closed missing-role configuration, using a stub MCP host |
-| Overall local test suite | 15/15 passed | Deterministic workflow logic and registration conditions pass |
-| Python compilation | Passed | Python files compile syntactically |
-| Synthetic walkthrough | Passed | Operator prepares → approval blocks execution → separate approver approves → operator stages to local outbox → audit verifies |
-| Audit tampering | Detected | Modifying an existing audit event makes verification fail |
-| Concurrent idempotency | Passed | 100 concurrent submissions across 20 workers with one case/key produced one action and one outbox row |
-| Actual MCP SDK installation | Blocked | Package-index DNS/network unavailable in this environment |
-| MCP Inspector / real protocol handshake | Not run | Requires installing the official SDK/CLI and using Node.js/npx on a networked machine |
-| Windows scripts | Not executed here | They require PowerShell on a Windows machine |
 
 ## Architecture and control flow
 
@@ -64,7 +86,7 @@ The admin role can pause or resume automation. Database and actor/role settings 
 
 ## Improvements synchronized to GitHub PR #2
 
-- Replaced the older simple workflow store with the richer `WorkflowStore` implementation used by the internal test package.
+- Replaced the older simple workflow store with the richer `WorkflowStore` implementation.
 - Added explicit SQLite connection lifecycle management.
 - Added status, case, audit-log and outbox read tools.
 - Enforced fail-closed role/actor configuration.
@@ -72,21 +94,21 @@ The admin role can pause or resume automation. Database and actor/role settings 
 - Scoped idempotency keys to each case and reject reuse with a changed request payload.
 - Added an additive request-fingerprint migration and a fresh Windows database filename to avoid stale pre-release DB schemas.
 - Added Windows setup, test, walkthrough and separate operator/approver/admin Inspector scripts.
-- Updated the README and project configuration to match the local package.
+- Added a GitHub Actions workflow that installs the SDK and runs tests plus the real Inspector protocol/tool-discovery smoke test.
+- Added CI smoke test that uses Inspector CLI environment flags for distinct synthetic process roles.
+- Updated the README and verification report to reflect the live CI evidence.
 - Kept all example data synthetic and all execution sandbox-only.
 
 ## Additional edge-case verification
 
 Idempotency keys are scoped to a case. Reusing the same key with the same case and identical request returns the original action; reusing it with a changed message is rejected; using the same key on a different case creates a separate action. A stress test ran 100 concurrent submissions across 20 workers and produced one action, one sandbox outbox entry and a valid audit chain.
 
-## Gaps before calling this interview-ready
+## Remaining work before using this as a full client-project reference
 
-1. On a networked Windows machine, run `setup_windows.ps1` with Python 3.11+, uv and Node.js LTS installed.
-2. Confirm the actual MCP CLI starts the server and opens MCP Inspector.
-3. Connect separate operator and approver sessions to the same absolute SQLite database path; call the tools in the documented order.
-4. Confirm the discovered tools match the role matrix and no external message is sent.
-5. Record a short screen demo only after the actual Inspector run succeeds.
-6. For any real client project, replace environment-trusted demo roles with client-approved identity/OAuth and authorization; add tenant isolation, secrets management, retention controls, monitoring, backups and security review.
+1. Run the full operator → separate approver → operator execution flow through two real MCP client sessions, not just discovery.
+2. Record a short screen demonstration of the role separation and the local sandbox outbox.
+3. For any real client project, replace environment-trusted demo roles with client-approved identity/OAuth and authorization; add tenant isolation, secrets management, retention controls, monitoring, backups and security review.
+4. Keep the current scope clear: all demo records are synthetic and no external messages or payments are sent.
 
 ## Employment / application status
 
@@ -99,5 +121,6 @@ Idempotency keys are scoped to a case. Reusing the same key with the same case a
 
 - Official MCP Python SDK v2: https://py.sdk.modelcontextprotocol.io/
 - Run a server over stdio or Streamable HTTP: https://py.sdk.modelcontextprotocol.io/v2/run/
-- Official SDK repository: https://github.com/modelcontextprotocol/python-sdk
+- Official MCP Inspector CLI documentation: https://modelcontextprotocol.org/docs/2026-07-28/tools/inspector/cli
+- Official MCP Python SDK repository: https://github.com/modelcontextprotocol/python-sdk
 - RecoverIT GitHub PR #2: https://github.com/Prakash-codeMaker/RecoverIT/pull/2
