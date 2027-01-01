@@ -38,14 +38,7 @@ ROLE_TOOLS = {
 
 
 def inspector_request(role: str, actor: str, method: str) -> dict:
-    env = os.environ.copy()
-    env.update(
-        {
-            "DEMO_ROLE": role,
-            "DEMO_ACTOR": actor,
-            "DEMO_DB_PATH": os.environ["DEMO_DB_PATH"],
-        }
-    )
+    db_path = os.environ["DEMO_DB_PATH"]
     command = [
         "npx",
         "--yes",
@@ -55,6 +48,12 @@ def inspector_request(role: str, actor: str, method: str) -> dict:
         "run",
         "python",
         "server.py",
+        "-e",
+        f"DEMO_ROLE={role}",
+        "-e",
+        f"DEMO_ACTOR={actor}",
+        "-e",
+        f"DEMO_DB_PATH={db_path}",
         "--method",
         method,
         "--format",
@@ -66,7 +65,7 @@ def inspector_request(role: str, actor: str, method: str) -> dict:
     completed = subprocess.run(
         command,
         cwd=Path(__file__).resolve().parent,
-        env=env,
+        env=os.environ.copy(),
         text=True,
         capture_output=True,
         timeout=240,
