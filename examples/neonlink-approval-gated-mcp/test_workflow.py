@@ -41,11 +41,41 @@ class WorkflowPolicyTests(unittest.TestCase):
             "DEMO-CASE-001", "Review underway", "same-key", "operator-1", "operator"
         )
         second = self.store.prepare_customer_update(
-            "DEMO-CASE-001", "Different duplicate", "same-key", "operator-1", "operator"
+            "DEMO-CASE-001", "Review underway", "same-key", "operator-1", "operator"
         )
         self.assertFalse(first["duplicate"])
         self.assertTrue(second["duplicate"])
         self.assertEqual(first["action"]["action_id"], second["action"]["action_id"])
+
+    def test_reusing_key_with_changed_payload_is_rejected(self):
+        self.store.prepare_customer_update(
+            "DEMO-CASE-001", "Original message", "same-payload-key", "operator-1", "operator"
+        )
+        with self.assertRaisesRegex(PolicyError, "different request"):
+            self.store.prepare_customer_update(
+                "DEMO-CASE-001", "Changed message", "same-payload-key", "operator-2", "operator"
+            )
+
+    def test_same_key_on_different_case_is_scoped_separately(self):
+        with self.store._session() as conn:
+            from workflow import utc_now
+            stamp = utc_now()
+            conn.execute(
+                """INSERT INTO cases
+                   (case_id, merchant, payment_reference, amount_minor, currency,
+                    status, created_at, updated_at)
+                   VALUES (?, ?, ?, ?, ?, 'ACTIVE', ?, ?)""",
+                ("DEMO-CASE-002", "Synthetic Merchant Two", "PAY-DEMO-SECOND", 5000, "USD", stamp, stamp),
+            )
+        first = self.store.prepare_customer_update(
+            "DEMO-CASE-001", "Review payment one", "case-scoped-key", "operator-1", "operator"
+        )
+        second = self.store.prepare_customer_update(
+            "DEMO-CASE-002", "Review payment two", "case-scoped-key", "operator-1", "operator"
+        )
+        self.assertFalse(first["duplicate"])
+        self.assertFalse(second["duplicate"])
+        self.assertNotEqual(first["action"]["action_id"], second["action"]["action_id"])
 
     def test_unapproved_action_cannot_execute(self):
         action_id = self.prepare()
