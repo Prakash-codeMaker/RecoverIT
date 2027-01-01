@@ -39,7 +39,7 @@ Set-ExecutionPolicy -Scope Process Bypass
 .\\run_approver_inspector.ps1
 ```
 
-Both processes use the same local `demo.sqlite3` file but different actor identities and roles. Optionally start `.\\run_admin_inspector.ps1` in a third window to demonstrate the kill switch. Keep each window open while using its Inspector.
+Both processes use the same local `approval-gated-demo-v2.sqlite3` file but different actor identities and roles. Optionally start `.\\run_admin_inspector.ps1` in a third window to demonstrate the kill switch. Keep each window open while using its Inspector.
 
 If PowerShell blocks local scripts, the process-scoped `Set-ExecutionPolicy` command above applies only to that PowerShell session; it does not change the machine-wide policy.
 
@@ -63,20 +63,20 @@ The workflow policy layer uses only the Python standard library, so the tests do
 python -m unittest -v
 ```
 
-The eleven workflow tests cover the approval happy path, same-person approval rejection, execution without approval, duplicate idempotency keys (including concurrent requests), approver/executor separation, kill-switch behavior, read/write permissions and audit-chain verification. Two additional server-surface tests use a stub MCP host to verify role-specific tool registration and fail-closed configuration; they do not replace a real MCP protocol/Inspector test.
+The thirteen workflow tests cover the approval happy path, same-person approval rejection, execution without approval, duplicate idempotency keys (including concurrent requests), approver/executor separation, kill-switch behavior, read/write permissions and audit-chain verification. Two additional server-surface tests use a stub MCP host to verify role-specific tool registration and fail-closed configuration; they do not replace a real MCP protocol/Inspector test.
 
 ## Run the MCP server
 
 Use the same absolute database path for each role process. For a quick local run:
 
 ```bash
-DEMO_DB_PATH="$PWD/demo.sqlite3" DEMO_ACTOR=operator-01 DEMO_ROLE=operator uv run python server.py
+DEMO_DB_PATH="$PWD/approval-gated-demo-v2.sqlite3" DEMO_ACTOR=operator-01 DEMO_ROLE=operator uv run python server.py
 ```
 
 Launch a second MCP server process in the host with:
 
 ```bash
-DEMO_DB_PATH="$PWD/demo.sqlite3" DEMO_ACTOR=reviewer-01 DEMO_ROLE=approver uv run python server.py
+DEMO_DB_PATH="$PWD/approval-gated-demo-v2.sqlite3" DEMO_ACTOR=reviewer-01 DEMO_ROLE=approver uv run python server.py
 ```
 
 The role changes which mutating tools are registered. The operator process exposes `prepare_customer_update`, `execute_approved_action` and `get_demo_outbox`; the approver process exposes `approve_action`. Both can inspect the case, status and audit chain.
@@ -84,13 +84,13 @@ The role changes which mutating tools are registered. The operator process expos
 An admin process can expose `pause_automation` and `resume_automation`:
 
 ```bash
-DEMO_DB_PATH="$PWD/demo.sqlite3" DEMO_ACTOR=admin-01 DEMO_ROLE=admin uv run python server.py
+DEMO_DB_PATH="$PWD/approval-gated-demo-v2.sqlite3" DEMO_ACTOR=admin-01 DEMO_ROLE=admin uv run python server.py
 ```
 
 For Windows PowerShell, set environment variables before running the process:
 
 ```powershell
-$env:DEMO_DB_PATH = "$PWD/demo.sqlite3"
+$env:DEMO_DB_PATH = "$PWD/approval-gated-demo-v2.sqlite3"
 $env:DEMO_ACTOR = "operator-01"
 $env:DEMO_ROLE = "operator"
 uv run python server.py
