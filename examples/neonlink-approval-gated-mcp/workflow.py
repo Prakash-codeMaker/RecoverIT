@@ -85,6 +85,7 @@ class WorkflowStore:
                     payload_json TEXT NOT NULL,
                     state TEXT NOT NULL CHECK(state IN ('PENDING_APPROVAL', 'APPROVED', 'EXECUTED', 'REJECTED')),
                     idempotency_key TEXT NOT NULL UNIQUE,
+                    request_hash TEXT NOT NULL DEFAULT '',
                     prepared_by TEXT NOT NULL,
                     approved_by TEXT,
                     executed_by TEXT,
@@ -118,6 +119,10 @@ class WorkflowStore:
                 CREATE INDEX IF NOT EXISTS idx_audit_seq ON audit_log(seq);
                 """
             )
+            # Additive migration for a demo DB created before request fingerprints.
+            action_columns = {row["name"] for row in conn.execute("PRAGMA table_info(actions)")}
+            if "request_hash" not in action_columns:
+                conn.execute("ALTER TABLE actions ADD COLUMN request_hash TEXT NOT NULL DEFAULT ''")
             conn.execute(
                 "INSERT OR IGNORE INTO meta(key, value) VALUES('automation_paused', 'false')"
             )
@@ -205,12 +210,24 @@ class WorkflowStore:
         if not idempotency_key or len(idempotency_key) > 120:
             raise PolicyError("A 1–120 character idempotency key is required.")
 
+        request_hash = hashlib.sha256(
+            canonical_json({"case_id": case_id, "message": message}).encode("utf-8")
+        ).hexdigest()
+        scoped_idempotency_key = hashlib.sha256(
+            canonical_json({"case_id": case_id, "key": idempotency_key}).encode("utf-8")
+        ).hexdigest()
+
         with self._session() as conn:
             conn.execute("BEGIN IMMEDIATE")
             existing = conn.execute(
-                "SELECT * FROM actions WHERE idempotency_key = ?", (idempotency_key,)
+                "SELECT * FROM actions WHERE idempotency_key = ?", (scoped_idempotency_key,)
             ).fetchone()
             if existing:
+                if existing["request_hash"] != request_hash:
+                    raise PolicyError(
+                        "This idempotency key was already used for a different request on this case. "
+                        "Use a new key for a changed message."
+                    )
                 return {"duplicate": True, "action": dict(existing)}
 
             paused = conn.execute(
@@ -231,9 +248,10 @@ class WorkflowStore:
             conn.execute(
                 """INSERT INTO actions
                    (action_id, case_id, action_type, payload_json, state, idempotency_key,
-                    prepared_by, created_at)
-                   VALUES (?, ?, 'CUSTOMER_UPDATE', ?, 'PENDING_APPROVAL', ?, ?, ?)""",
-                (action_id, case_id, canonical_json(payload), idempotency_key, actor, now),
+                    request_hash, prepared_by, created_at)
+                   VALUES (?, ?, 'CUSTOMER_UPDATE', ?, 'PENDING_APPROVAL', ?, ?, ?, ?)""",
+                (action_id, case_id, canonical_json(payload), scoped_idempotency_key,
+                 request_hash, actor, now),
             )
             self._audit(
                 conn, actor, role, "ACTION_PREPARED", "action", action_id,
