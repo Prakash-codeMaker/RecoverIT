@@ -63,7 +63,7 @@ The workflow policy layer uses only the Python standard library, so the tests do
 python -m unittest -v
 ```
 
-The thirteen workflow tests cover the approval happy path, same-person approval rejection, execution without approval, duplicate idempotency keys (including concurrent requests), approver/executor separation, kill-switch behavior, read/write permissions and audit-chain verification. Two additional server-surface tests use a stub MCP host to verify role-specific tool registration and fail-closed configuration; they do not replace a real MCP protocol/Inspector test.
+The thirteen workflow tests cover the approval happy path, same-person approval rejection, execution without approval, duplicate idempotency keys (including concurrent requests), approver/executor separation, kill-switch behavior, read/write permissions and audit-chain verification. Two additional server-surface tests use a stub MCP host to verify role-specific tool registration and fail-closed configuration. The CI workflow supplements these with a real MCP transport check.
 
 ## Run the MCP server
 
@@ -96,6 +96,12 @@ $env:DEMO_ROLE = "operator"
 uv run python server.py
 ```
 
+## Automated MCP protocol check
+
+The GitHub Actions workflow at `.github/workflows/neonlink-mcp-ci.yml` runs when this demo changes in a pull request to `main`. It installs the official Python SDK and Node.js, runs the unit tests and deterministic walkthrough, then invokes the official MCP Inspector CLI against the stdio server. The smoke test performs an MCP `initialize` and strict `tools/list` request for reader, operator, approver and admin processes, checking the exact role-specific tool surfaces.
+
+This provides a real protocol/tool-discovery check on a networked GitHub runner; it does not require the developer to install the SDK locally. The CI smoke test only initializes and lists tools. It does not invoke mutating tools or external integrations.
+
 ## Suggested five-minute walkthrough
 
 1. In the operator MCP session, call `list_cases` and `get_case` with `DEMO-CASE-001`.
@@ -125,10 +131,9 @@ python demo_walkthrough.py
 
 ## What this proves — and what it does not
 
-It demonstrates an MCP server implementation using the official Python SDK v2 API, role-scoped tool registration, approval-gated workflow transitions, idempotency, a kill switch and auditable sandbox execution. It does **not** establish production deployment, live customer usage, MCP authentication for a multi-tenant service, or external delivery.
-
-The deterministic workflow and registration tests are not substitutes for connecting a real MCP client/Inspector to the server. Complete that transport-level check on a networked machine after installing the SDK and Node.js.
+It demonstrates an MCP server implementation using the official Python SDK v2 API, role-scoped tool registration, approval-gated workflow transitions, idempotency, a kill switch and auditable sandbox execution. A successful CI run proves the SDK server starts, completes the MCP initialize handshake and exposes the expected role-scoped tools to Inspector CLI. It does **not** establish production deployment, live customer usage, MCP authentication for a multi-tenant service, or external delivery.
 
 Official references:
 - MCP Python SDK v2: https://py.sdk.modelcontextprotocol.io/
 - Run a server: https://py.sdk.modelcontextprotocol.io/v2/run/
+- MCP Inspector CLI: https://modelcontextprotocol.org/docs/2026-07-28/tools/inspector/cli
