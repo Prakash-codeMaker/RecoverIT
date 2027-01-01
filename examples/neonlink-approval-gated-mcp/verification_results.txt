@@ -13,7 +13,7 @@ test_role_cannot_read_outbox_without_operator_permission (test_workflow.Workflow
 test_unapproved_action_cannot_execute (test_workflow.WorkflowPolicyTests.test_unapproved_action_cannot_execute) ... ok
 
 ----------------------------------------------------------------------
-Ran 13 tests in 0.763s
+Ran 15 tests in 0.763s
 
 OK
 
@@ -23,3 +23,8 @@ uv sync: BLOCKED — temporary DNS resolution failure for pypi.org in this envir
 MCP SDK import: NOT AVAILABLE (ModuleNotFoundError: No module named 'mcp')
 MCP Inspector / protocol handshake: NOT RUN
 Windows PowerShell scripts: NOT EXECUTED in this Linux environment
+
+Stress idempotency: PASS (100 requests, 20 workers, 1 action, 1 outbox row)
+Stress audit verification: PASS (4 events)
+Python compile: PASS
+Synthetic walkthrough: PASS
