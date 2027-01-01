@@ -1,6 +1,6 @@
 # Neon Link / RecoverIT MCP Demo — Internal Verification Report
 
-**Verification date:** 1 January 2027  
+**Verification date:** 1 January 2027 (18:21 IST re-run)  
 **Scope:** Local assessment package and GitHub pull request #2.
 
 ## Executive status
