@@ -7,7 +7,7 @@
 
 The deterministic workflow implementation passes **13 local tests**: 11 workflow-policy tests and 2 server-registration-surface tests. The synthetic end-to-end walkthrough completes, Python compilation passes, concurrent duplicate preparation is verified, and the audit-chain test detects deliberate tampering.
 
-The **actual MCP protocol launch remains unverified in this environment**. Python 3.13.5 and Node.js/npm's \`npx\` are present, but the official MCP Python SDK is not installed. An attempt to run \`uv sync\` failed because this environment could not resolve \`pypi.org\` (DNS/network unavailable). The current official SDK v2 documentation shows the \`MCPServer\`, \`@mcp.tool()\` and \`mcp.run()\` API used in \`server.py\`; this is API-source verification, not a successful live protocol handshake.
+The **actual MCP protocol launch remains unverified in this environment**. Python 3.13.5 and Node.js/npm's `npx` are present, but the official MCP Python SDK is not installed. An attempt to run `uv sync` failed because this environment could not resolve `pypi.org` (DNS/network unavailable). The current official SDK v2 documentation shows the `MCPServer`, `@mcp.tool()` and `mcp.run()` API used in `server.py`; this is API-source verification, not a successful live protocol handshake.
 
 ## What we are trying to prove
 
@@ -38,7 +38,7 @@ The intended message is **reliable, controlled tool use**, not simply that an LL
 
 ## Architecture and control flow
 
-\`\`\`text
+```text
 Business request
       |
       v
@@ -58,13 +58,13 @@ Operator executes approved action
                                   |
                                   v
                           Hash-chained audit
-\`\`\`
+```
 
 The admin role can pause or resume automation. Database and actor/role settings are local demo configuration. They are not a production identity system, OAuth implementation or multi-tenant permission boundary.
 
 ## Improvements synchronized to GitHub PR #2
 
-- Replaced the older simple workflow store with the richer \`WorkflowStore\` implementation used by the internal test package.
+- Replaced the older simple workflow store with the richer `WorkflowStore` implementation used by the internal test package.
 - Added explicit SQLite connection lifecycle management.
 - Added status, case, audit-log and outbox read tools.
 - Enforced fail-closed role/actor configuration.
@@ -75,7 +75,7 @@ The admin role can pause or resume automation. Database and actor/role settings 
 
 ## Gaps before calling this interview-ready
 
-1. On a networked Windows machine, run \`setup_windows.ps1\` with Python 3.11+, uv and Node.js LTS installed.
+1. On a networked Windows machine, run `setup_windows.ps1` with Python 3.11+, uv and Node.js LTS installed.
 2. Confirm the actual MCP CLI starts the server and opens MCP Inspector.
 3. Connect separate operator and approver sessions to the same absolute SQLite database path; call the tools in the documented order.
 4. Confirm the discovered tools match the role matrix and no external message is sent.
