@@ -5,7 +5,7 @@
 
 ## Executive status
 
-The deterministic workflow implementation passes **13 local tests**: 11 workflow-policy tests and 2 server-registration-surface tests. The synthetic end-to-end walkthrough completes, Python compilation passes, concurrent duplicate preparation is verified, and the audit-chain test detects deliberate tampering.
+The deterministic workflow implementation passes **15 local tests**: 13 workflow-policy tests and 2 server-registration-surface tests. The synthetic end-to-end walkthrough completes, Python compilation passes, concurrent duplicate preparation is verified, and the audit-chain test detects deliberate tampering.
 
 The **actual MCP protocol launch remains unverified in this environment**. Python 3.13.5 and Node.js/npm's `npx` are present, but the official MCP Python SDK is not installed. An attempt to run `uv sync` failed because this environment could not resolve `pypi.org` (DNS/network unavailable). The current official SDK v2 documentation shows the `MCPServer`, `@mcp.tool()` and `mcp.run()` API used in `server.py`; this is API-source verification, not a successful live protocol handshake.
 
@@ -25,13 +25,13 @@ The intended message is **reliable, controlled tool use**, not simply that an LL
 
 | Check | Result | What it establishes |
 |---|---:|---|
-| Workflow policy tests | 11/11 passed | Approval separation, denied unapproved execution, idempotency, concurrent duplicate requests, kill switch, resume, outbox and audit behavior |
+| Workflow policy tests | 13/13 passed | Approval separation, denied unapproved execution, idempotency scope and payload matching, concurrent duplicate requests, kill switch, resume, outbox and audit behavior |
 | Server-surface tests | 2/2 passed | Role-specific tool registration and fail-closed missing-role configuration, using a stub MCP host |
-| Overall local test suite | 13/13 passed | Deterministic workflow logic and registration conditions pass |
+| Overall local test suite | 15/15 passed | Deterministic workflow logic and registration conditions pass |
 | Python compilation | Passed | Python files compile syntactically |
 | Synthetic walkthrough | Passed | Operator prepares → approval blocks execution → separate approver approves → operator stages to local outbox → audit verifies |
 | Audit tampering | Detected | Modifying an existing audit event makes verification fail |
-| Concurrent idempotency | Passed | Four concurrent submissions with one idempotency key produce one action |
+| Concurrent idempotency | Passed | 100 concurrent submissions across 20 workers with one case/key produced one action and one outbox row |
 | Actual MCP SDK installation | Blocked | Package-index DNS/network unavailable in this environment |
 | MCP Inspector / real protocol handshake | Not run | Requires installing the official SDK/CLI and using Node.js/npx on a networked machine |
 | Windows scripts | Not executed here | They require PowerShell on a Windows machine |
@@ -68,10 +68,16 @@ The admin role can pause or resume automation. Database and actor/role settings 
 - Added explicit SQLite connection lifecycle management.
 - Added status, case, audit-log and outbox read tools.
 - Enforced fail-closed role/actor configuration.
-- Added 11 workflow-policy tests and 2 server-surface tests.
+- Added 13 workflow-policy tests and 2 server-surface tests.
+- Scoped idempotency keys to each case and reject reuse with a changed request payload.
+- Added an additive request-fingerprint migration and a fresh Windows database filename to avoid stale pre-release DB schemas.
 - Added Windows setup, test, walkthrough and separate operator/approver/admin Inspector scripts.
 - Updated the README and project configuration to match the local package.
 - Kept all example data synthetic and all execution sandbox-only.
+
+## Additional edge-case verification
+
+Idempotency keys are scoped to a case. Reusing the same key with the same case and identical request returns the original action; reusing it with a changed message is rejected; using the same key on a different case creates a separate action. A stress test ran 100 concurrent submissions across 20 workers and produced one action, one sandbox outbox entry and a valid audit chain.
 
 ## Gaps before calling this interview-ready
 
